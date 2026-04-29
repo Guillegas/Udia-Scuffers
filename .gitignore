@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+dashboard/node_modules/
+
+# Build output
+dashboard/dist/
+dashboard/.vite/
+
+# Env files
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vite
+dashboard/src/assets/*.png
+dashboard/src/assets/*.svg
+dashboard/src/assets/hero.png
+dashboard/src/assets/react.svg
+dashboard/src/assets/vite.svg
+dashboard/src/App.css

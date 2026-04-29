@@ -1,0 +1,1632 @@
+{
+  "name": "SCOUT v2 — Trend Intelligence",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "daysInterval": 7,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "61bcfc70-2780-421c-8485-82f98a73e4a3",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const trendsData = [\n  { market: \"UK\",          data: { \"streetwear\": 82, \"cargo pants\": 91, \"oversized hoodie\": 74, \"gorpcore\": 67, \"workwear\": 55 } },\n  { market: \"Germany\",     data: { \"streetwear\": 63, \"cargo pants\": 78, \"oversized hoodie\": 58, \"gorpcore\": 45, \"workwear\": 71 } },\n  { market: \"Spain\",       data: { \"streetwear\": 88, \"cargo pants\": 69, \"oversized hoodie\": 85, \"gorpcore\": 31, \"workwear\": 42 } },\n  { market: \"Netherlands\", data: { \"streetwear\": 71, \"cargo pants\": 84, \"oversized hoodie\": 62, \"gorpcore\": 58, \"workwear\": 49 } },\n  { market: \"France\",      data: { \"streetwear\": 76, \"cargo pants\": 72, \"oversized hoodie\": 68, \"gorpcore\": 39, \"workwear\": 61 } }\n];\n\nreturn trendsData.map(m => ({ json: m }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "469eb7fe-f1bc-40aa-84c9-f0d866259263",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Eres un analista de tendencias streetwear para Scuffers, marca española con tiendas en Madrid, Barcelona, Valencia, Ámsterdam y Londres.\n\nAnaliza estos datos de interés de búsqueda en {{ $json.market }} (escala 0-100) de la última semana:\n\n{{ JSON.stringify($json.data, null, 2) }}\n\nGenera un informe ejecutivo conciso con esta estructura:\n\n## INFORME {{ $json.market }} — SEMANA {{ new Date().toLocaleDateString('es-ES') }}\n\n### 🔝 QUÉ ESTÁ SUBIENDO\nLas 2-3 tendencias con más fuerza esta semana en este mercado.\n\n### 🎯 RECOMENDACIONES\n2 acciones concretas para el equipo de producto y contenido.\n\n### ⚠️ ALERTAS\nAlgo que requiera atención inmediata en este mercado. Si no hay nada relevante, escribe \"Sin alertas esta semana.\"\n\nSé directo y concreto. Máximo 150 palabras."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "c1577888-1eb3-4741-afa0-bbee1f4fb5d3",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "4Jcag5c09JSPhzlz",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const text = item.json.output[0].content[0].text;\n  \n  // Extraer el mercado del título del informe\n  const match = text.match(/## INFORME (\\w+)/);\n  const market = match ? match[1] : \"Unknown\";\n\n  return {\n    json: {\n      informe: text,\n      fecha: new Date().toISOString().split('T')[0],\n      semana: `Semana del ${new Date().toLocaleDateString('es-ES')}`,\n      market: market\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "c11298af-fa12-40d1-b691-d0b8ca839bdc",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "content": "## Datos ficticios para demo\nPara funcionamiento real en producción hay que conectar api de google trends mediante proveedor, lo cual requiere inversión y para ver el funcionamiento del workflow no hace falta"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        -192
+      ],
+      "id": "3d1c32f0-dc49-4677-ab9e-7ad47d0549d1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU",
+          "mode": "list",
+          "cachedResultName": "Scout - Tendencias Scuffers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.market }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $json.fecha }}",
+            "Infome": "={{ $json.informe }}",
+            "Semana": "={{ $json.semana }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Semana",
+              "displayName": "Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Infome",
+              "displayName": "Infome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        -288
+      ],
+      "id": "163820f9-fe96-4adb-9743-f7bad913caf4",
+      "name": "UK",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU",
+          "mode": "list",
+          "cachedResultName": "Scout - Tendencias Scuffers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.market }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $json.fecha }}",
+            "Infome": "={{ $json.informe }}",
+            "Semana": "={{ $json.semana }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Semana",
+              "displayName": "Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Infome",
+              "displayName": "Infome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        144
+      ],
+      "id": "15f869e1-a7df-44d2-806c-31e5d4b266b0",
+      "name": "Netherlands",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU",
+          "mode": "list",
+          "cachedResultName": "Scout - Tendencias Scuffers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.market }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $json.fecha }}",
+            "Infome": "={{ $json.informe }}",
+            "Semana": "={{ $json.semana }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Semana",
+              "displayName": "Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Infome",
+              "displayName": "Infome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        0
+      ],
+      "id": "08ae9b8c-0b41-4a9d-81e6-9e3acf8df455",
+      "name": "Spain",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU",
+          "mode": "list",
+          "cachedResultName": "Scout - Tendencias Scuffers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.market }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $json.fecha }}",
+            "Infome": "={{ $json.informe }}",
+            "Semana": "={{ $json.semana }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Semana",
+              "displayName": "Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Infome",
+              "displayName": "Infome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        -144
+      ],
+      "id": "0fec679e-4e26-42bb-9633-da09b01b4ea8",
+      "name": "Germany",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU",
+          "mode": "list",
+          "cachedResultName": "Scout - Tendencias Scuffers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1566088589,
+          "mode": "list",
+          "cachedResultName": "France",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit#gid=1566088589"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Semana": "={{ $json.semana }}",
+            "Fecha": "={{ $json.fecha }}",
+            "Infome": "={{ $json.informe }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Semana",
+              "displayName": "Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Infome",
+              "displayName": "Infome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        288
+      ],
+      "id": "a426a1a8-eff3-48a3-ac85-7d2cdb287650",
+      "name": "France",
+      "executeOnce": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.market }}",
+                    "rightValue": "UK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a2f2dd06-e8d9-4c71-bbb6-9b089571becb"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bec23c8e-0246-467d-bdbf-d8b3ce653833",
+                    "leftValue": "={{ $json.market }}",
+                    "rightValue": "Germany",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "82f09aad-94fd-42d3-a84c-d2a199f3c999",
+                    "leftValue": "={{ $json.market }}",
+                    "rightValue": "Spain",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6905fed5-3bdc-4af1-a559-dca6dcc563ea",
+                    "leftValue": "={{ $json.market }}",
+                    "rightValue": "Netherlands",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ed6857c9-3c4f-4bd6-b55d-8b1c216b43d9",
+                    "leftValue": "={{ $json.market }}",
+                    "rightValue": "France",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        944,
+        -48
+      ],
+      "id": "aaea6e48-2805-41e5-be85-853585f62d18",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "content": "## APIs Producción\nPara recoger tendencias y datos reales de Instagram y tiktok por regiones usamos la API \"Apify\" en prod"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        144
+      ],
+      "id": "087269bd-d348-4802-a2e9-4f2e23d9811c",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "=Tendencias de la {{ $json.Semana }}",
+        "emailType": "text",
+        "message": "={{ $json.Infome }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -288
+      ],
+      "id": "9be30c12-766b-4b8d-9208-d7e5e52ea31a",
+      "name": "Mail a responsable de mercado UK",
+      "webhookId": "8afae3c7-da8a-4b9c-a795-98d4fd504934",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "=Tendencias de la {{ $json.Semana }}",
+        "emailType": "text",
+        "message": "={{ $json.Infome }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -144
+      ],
+      "id": "6eeb8ccd-bf9c-4266-8a8f-01032dc7e2db",
+      "name": "Mail a responsable de mercado Germany",
+      "webhookId": "8afae3c7-da8a-4b9c-a795-98d4fd504934",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "=Tendencias de la {{ $json.Semana }}",
+        "emailType": "text",
+        "message": "={{ $json.Infome }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "371403cb-43ac-4e6a-ae8a-5459e2d2b414",
+      "name": "Mail a responsable de tienda Madrid",
+      "webhookId": "8afae3c7-da8a-4b9c-a795-98d4fd504934",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "=Tendencias de la {{ $json.Semana }}",
+        "emailType": "text",
+        "message": "={{ $json.Infome }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        144
+      ],
+      "id": "fc37c855-8fd9-4ef1-bc3e-a715661378a6",
+      "name": "Mail a responsable de tienda",
+      "webhookId": "8afae3c7-da8a-4b9c-a795-98d4fd504934",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "=Tendencias de la {{ $json.Semana }}",
+        "emailType": "text",
+        "message": "={{ $json.Infome }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        288
+      ],
+      "id": "bd3260b7-2b00-4467-bb5e-c8f766181ed1",
+      "name": "Mail a responsable de mercado France",
+      "webhookId": "8afae3c7-da8a-4b9c-a795-98d4fd504934",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1712,
+        -48
+      ],
+      "id": "6c668129-9c7b-48bc-a705-5613672636fe",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "✅ Scout — Informes de tendencias enviados",
+        "emailType": "text",
+        "message": "=El agente Scout ha completado la ejecución semanal.  Informes generados y enviados: - 🇬🇧 UK - 🇩🇪 Germany   - 🇪🇸 Spain - 🇳🇱 Netherlands - 🇫🇷 France  \nLos informes están disponibles en Google Sheets y han sido enviados a cada manager de tienda.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        0
+      ],
+      "id": "15c24eb1-7953-4772-8853-c20fc33c4623",
+      "name": "Send a message",
+      "webhookId": "0a5a3945-94b9-4b48-af29-e0c52bd304f1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "67eb59e9-4c69-4ddf-acca-27e6ae29d5df",
+      "name": "Weekly Monday 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Define market configuration for all Scuffers markets\nconst markets = [\n  {\n    id: 'UK',\n    name: 'United Kingdom',\n    language: 'en',\n    subreddit: 'UKStreetWear+streetwear+hypebeast',\n    googleTrendsGeo: 'GB',\n    currency: 'GBP',\n    managerEmail: 'content-uk@scuffers.com'\n  },\n  {\n    id: 'DE',\n    name: 'Germany',\n    language: 'de',\n    subreddit: 'streetwear+Streetwear_DE+hypebeast',\n    googleTrendsGeo: 'DE',\n    currency: 'EUR',\n    managerEmail: 'content-de@scuffers.com'\n  },\n  {\n    id: 'ES',\n    name: 'Spain',\n    language: 'es',\n    subreddit: 'streetwear+streetwearespana',\n    googleTrendsGeo: 'ES',\n    currency: 'EUR',\n    managerEmail: 'content-es@scuffers.com'\n  },\n  {\n    id: 'NL',\n    name: 'Netherlands',\n    language: 'nl',\n    subreddit: 'streetwear+netherlands',\n    googleTrendsGeo: 'NL',\n    currency: 'EUR',\n    managerEmail: 'content-nl@scuffers.com'\n  },\n  {\n    id: 'FR',\n    name: 'France',\n    language: 'fr',\n    subreddit: 'streetwear+StreetWearFrance',\n    googleTrendsGeo: 'FR',\n    currency: 'EUR',\n    managerEmail: 'content-fr@scuffers.com'\n  }\n];\n\nreturn markets.map(m => ({ json: m }));"
+      },
+      "id": "ddf8008c-f979-4c40-b90b-f73df2160956",
+      "name": "Define Markets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "68b97e0f-9ce2-4cae-8bd7-520fe918949f",
+      "name": "Loop Markets",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -672,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.reddit.com/r/{{ $json.subreddit }}/top.json?limit=50&t=week",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "ScuffersAI/2.0 (streetwear trend intelligence; contact: ai@scuffers.com)"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "a246c54c-6571-421c-8ef7-5f9e2d758fd2",
+      "name": "Fetch Reddit Top Posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -544,
+        512
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://trends.google.com/trends/trendingsearches/daily/rss?geo={{ $('Loop Markets').item.json.googleTrendsGeo }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; ScuffersAI/2.0)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "af1dd95e-263d-4c6d-aaee-2a294758984c",
+      "name": "Fetch Google Trends RSS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -368,
+        512
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process Reddit data — extract titles, scores, keywords\nconst marketData = $('Loop Markets').item.json;\nconst redditRaw = $('Fetch Reddit Top Posts').item.json;\nconst trendsRaw = $('Fetch Google Trends RSS').item.json;\n\n// Parse Reddit posts\nlet redditPosts = [];\ntry {\n  const children = redditRaw?.data?.children || [];\n  redditPosts = children\n    .filter(c => c?.data?.score > 10)\n    .map(c => ({\n      title: c.data.title || '',\n      score: c.data.score || 0,\n      comments: c.data.num_comments || 0,\n      url: c.data.url || '',\n      created: new Date(c.data.created_utc * 1000).toISOString()\n    }))\n    .slice(0, 30);\n} catch(e) {\n  redditPosts = [];\n}\n\n// Parse Google Trends RSS (XML string)\nlet trendingSearches = [];\ntry {\n  const xmlStr = typeof trendsRaw === 'string' ? trendsRaw : JSON.stringify(trendsRaw);\n  const titleMatches = xmlStr.match(/<title>([^<]+)<\\/title>/g) || [];\n  trendingSearches = titleMatches\n    .map(t => t.replace(/<\\/?title>/g, '').trim())\n    .filter(t => t !== 'Google Trends - Trending Searches in ' + marketData.name)\n    .slice(0, 20);\n} catch(e) {\n  trendingSearches = [];\n}\n\n// Build combined input for AI\nconst weekDate = new Date().toISOString().split('T')[0];\n\nreturn [{\n  json: {\n    market: marketData.id,\n    marketName: marketData.name,\n    language: marketData.language,\n    currency: marketData.currency,\n    managerEmail: marketData.managerEmail,\n    weekDate,\n    redditPostCount: redditPosts.length,\n    redditTopPosts: redditPosts.slice(0, 15),\n    googleTrendingSearches: trendingSearches,\n    analysisInput: JSON.stringify({\n      market: marketData.name,\n      redditPosts: redditPosts.slice(0, 15).map(p => p.title),\n      googleTrends: trendingSearches,\n      weekDate\n    })\n  }\n}];"
+      },
+      "id": "e3fe7d73-4ced-41f9-b64e-939ef71bff05",
+      "name": "Process Raw Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following streetwear market data for {{ $json.marketName }} and return a JSON analysis.\n\nData:\n{{ $json.analysisInput }}\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"market\": \"{{ $json.market }}\",\n  \"week_date\": \"{{ $json.weekDate }}\",\n  \"trending\": [\n    {\"keyword\": \"...\", \"score\": 85, \"source\": \"reddit|google|both\", \"context\": \"brief explanation\"}\n  ],\n  \"emerging\": [\n    {\"keyword\": \"...\", \"estimated_peak_weeks\": 4, \"confidence\": 72, \"rationale\": \"...\"}\n  ],\n  \"declining\": [\n    {\"keyword\": \"...\", \"signal\": \"brief signal description\"}\n  ],\n  \"scuffers_actions\": [\n    {\"priority\": \"high|medium|low\", \"action\": \"specific actionable recommendation for Scuffers\"}\n  ],\n  \"market_mood\": \"1-2 sentence summary of market sentiment this week\",\n  \"confidence_overall\": 80\n}",
+        "options": {
+          "systemMessage": "You are SCOUT, Scuffers' AI trend intelligence analyst. Scuffers is a premium Spanish streetwear brand (€60-€200) expanding across Europe and North America. Your job is to extract actionable trend signals for product and content teams.\n\nFocus on: clothing styles, colorways, silhouettes, cultural references, brand collaborations, subcultures, and seasonal shifts relevant to urban streetwear in the 18-30 demographic.\n\nIgnore: spam, unrelated topics, political content.\n\nAlways return valid JSON only. No markdown, no explanation outside the JSON."
+        }
+      },
+      "id": "10bffff8-68cc-4593-9094-8057f0a4ba0e",
+      "name": "SCOUT AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -16,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 1500,
+          "temperature": 0.2
+        }
+      },
+      "id": "135cbaa1-4912-4778-a856-91bbcbec23e4",
+      "name": "GPT-4o SCOUT",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        928
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "4Jcag5c09JSPhzlz",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse AI output and prepare for Sheets + Supabase\nconst agentOutput = $json.output || $json.text || '';\nconst marketData = $('Process Raw Data').item.json;\n\nlet analysis;\ntry {\n  // Extract JSON from output (strip any markdown fences)\n  const jsonMatch = agentOutput.match(/\\{[\\s\\S]*\\}/);\n  analysis = JSON.parse(jsonMatch ? jsonMatch[0] : agentOutput);\n} catch(e) {\n  analysis = {\n    market: marketData.market,\n    week_date: marketData.weekDate,\n    trending: [],\n    emerging: [],\n    declining: [],\n    scuffers_actions: [],\n    market_mood: 'Parse error — check raw output',\n    confidence_overall: 0\n  };\n}\n\n// Flatten for Google Sheets row\nconst row = {\n  week_date: analysis.week_date || marketData.weekDate,\n  market: analysis.market || marketData.market,\n  top_trend_1: analysis.trending?.[0]?.keyword || '',\n  top_trend_2: analysis.trending?.[1]?.keyword || '',\n  top_trend_3: analysis.trending?.[2]?.keyword || '',\n  emerging_1: analysis.emerging?.[0]?.keyword || '',\n  emerging_peak_weeks: analysis.emerging?.[0]?.estimated_peak_weeks || '',\n  declining_1: analysis.declining?.[0]?.keyword || '',\n  top_action: analysis.scuffers_actions?.[0]?.action || '',\n  market_mood: analysis.market_mood || '',\n  confidence: analysis.confidence_overall || 0,\n  raw_json: JSON.stringify(analysis),\n  reddit_posts_analyzed: marketData.redditPostCount || 0,\n  google_trends_analyzed: (marketData.googleTrendingSearches || []).length,\n  manager_email: marketData.managerEmail\n};\n\nreturn [{ json: { ...row, fullAnalysis: analysis, market: marketData.market } }];"
+      },
+      "id": "4ca8450f-cbad-4a9d-aa2e-9c1d84816a5e",
+      "name": "Parse AI Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU",
+          "mode": "list",
+          "cachedResultName": "Scout - Tendencias Scuffers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ss0076ILALjM26VoM4kx6G3ZNoPOF7EJZn5IBhQ32pU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "=",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "70addc7f-6ac6-4cbf-b701-3f7881a86ec9",
+      "name": "Write to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        432,
+        704
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:54321/rest/v1/trend_data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=ignore-duplicates"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(($json.fullAnalysis.trending || []).map(t => ({\n  week_date: $json.week_date,\n  market: $json.market,\n  source: t.source || 'mixed',\n  keyword: t.keyword,\n  score: t.score || 0,\n  raw_data: { context: t.context, emerging: false }\n}))) }}",
+        "options": {}
+      },
+      "id": "9723f754-4e3c-44ef-aa6a-b4580751f587",
+      "name": "Save Trends to Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        624,
+        704
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Cross-market synthesis for week of {{ $json.week_date }}.\n\nMarket analyses:\n{{ $json.allMarketsJson }}\n\nReturn a concise HTML email report with:\n1. Cross-market trends (appearing in 2+ markets)\n2. Market-specific opportunities for Scuffers\n3. Top 3 priority actions for the product/content team\n4. Early warning signals\n\nFormat as clean HTML with inline styles. Dark background (#111), white text, accent color #E63946 (Scuffers red). Professional, scannable.",
+        "options": {
+          "systemMessage": "You are SCOUT, Scuffers' AI trend intelligence system. Generate concise, actionable weekly reports. Focus on what matters for a premium streetwear brand expanding across Europe. Be direct and specific — no filler."
+        }
+      },
+      "id": "a219fb08-c65f-4818-922b-dc87fa25173b",
+      "name": "Generate Weekly Report",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1104,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.3
+        }
+      },
+      "id": "300fd67a-2994-477a-8e3d-55aaa1126946",
+      "name": "GPT-4o Report",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        928
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "4Jcag5c09JSPhzlz",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate all market results for the synthesis agent\nconst items = $input.all();\nconst weekDate = items[0]?.json?.week_date || new Date().toISOString().split('T')[0];\n\nconst allMarketsData = items.map(item => ({\n  market: item.json.market,\n  trending: item.json.fullAnalysis?.trending?.slice(0, 5) || [],\n  emerging: item.json.fullAnalysis?.emerging?.slice(0, 3) || [],\n  mood: item.json.market_mood || '',\n  topAction: item.json.top_action || ''\n}));\n\nreturn [{\n  json: {\n    week_date: weekDate,\n    allMarketsJson: JSON.stringify(allMarketsData, null, 2),\n    marketCount: allMarketsData.length\n  }\n}];"
+      },
+      "id": "0ffa597b-0d20-441b-a8e2-4617a88b75fc",
+      "name": "Aggregate All Markets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "guilleandumarti@gmail.com",
+        "subject": "=SCOUT Weekly Trend Report — Week of {{ $('Aggregate All Markets').item.json.week_date }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "ccList": "content@scuffers.com"
+        }
+      },
+      "id": "637208d1-6d38-4bd2-a314-f5680a288e35",
+      "name": "Send Weekly Report Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        704
+      ],
+      "webhookId": "659351e6-4239-468f-a4f5-393313e83eb5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "plNwkQtBYlsR1r46",
+          "name": "Gmail account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:54321/rest/v1/agent_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"agent_name\": \"SCOUT\", \"status\": \"success\", \"items_processed\": {{ $('Aggregate All Markets').item.json.marketCount }}, \"run_metadata\": { \"week_date\": \"{{ $('Aggregate All Markets').item.json.week_date }}\", \"markets\": 5 } }",
+        "options": {}
+      },
+      "id": "7f737e97-d525-4e63-9e01-77bc54c6ebce",
+      "name": "Log Run Success",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1568,
+        704
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {},
+      "id": "c7aa147a-bb7b-4a3a-b60d-0252ee37a797",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "alerts@scuffers.com",
+        "subject": "SCOUT ERROR — Weekly trend analysis failed",
+        "emailType": "text",
+        "message": "=SCOUT workflow failed at node: {{ $json.execution.lastNodeExecuted }}\n\nError: {{ $json.execution.error.message }}\n\nTimestamp: {{ new Date().toISOString() }}\n\nCheck N8N execution log for details.",
+        "options": {}
+      },
+      "id": "2571f0a1-9c2f-4dbc-93cd-f32c105f8d3a",
+      "name": "Alert on Error",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -880,
+        1008
+      ],
+      "webhookId": "e0ce4ff3-d821-499e-96a3-04bcdc6f4ef1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:54321/rest/v1/agent_runs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_SECRET_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"agent_name\": \"SCOUT\", \"status\": \"error\", \"error_message\": \"{{ $json.execution.error.message?.replace(/\"/g, \"'\") }}\", \"run_metadata\": { \"node\": \"{{ $json.execution.lastNodeExecuted }}\" } }",
+        "options": {}
+      },
+      "id": "68016d61-3177-4268-adfe-9dbeea67bcb8",
+      "name": "Log Error to Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -672,
+        1008
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UK": {
+      "main": [
+        [
+          {
+            "node": "Mail a responsable de mercado UK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "UK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Germany",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Spain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Netherlands",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "France",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Germany": {
+      "main": [
+        [
+          {
+            "node": "Mail a responsable de mercado Germany",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "France": {
+      "main": [
+        [
+          {
+            "node": "Mail a responsable de mercado France",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Netherlands": {
+      "main": [
+        [
+          {
+            "node": "Mail a responsable de tienda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spain": {
+      "main": [
+        [
+          {
+            "node": "Mail a responsable de tienda Madrid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail a responsable de tienda": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Mail a responsable de mercado UK": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail a responsable de mercado Germany": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Mail a responsable de tienda Madrid": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Mail a responsable de mercado France": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 8am": {
+      "main": [
+        [
+          {
+            "node": "Define Markets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define Markets": {
+      "main": [
+        [
+          {
+            "node": "Loop Markets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Markets": {
+      "main": [
+        [
+          {
+            "node": "Aggregate All Markets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Reddit Top Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Reddit Top Posts": {
+      "main": [
+        [
+          {
+            "node": "Fetch Google Trends RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Google Trends RSS": {
+      "main": [
+        [
+          {
+            "node": "Process Raw Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Raw Data": {
+      "main": [
+        [
+          {
+            "node": "SCOUT AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SCOUT AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o SCOUT": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "SCOUT AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Output": {
+      "main": [
+        [
+          {
+            "node": "Write to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Save Trends to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Trends to Supabase": {
+      "main": [
+        [
+          {
+            "node": "Loop Markets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate All Markets": {
+      "main": [
+        [
+          {
+            "node": "Generate Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4o Report": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Weekly Report",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Weekly Report Email": {
+      "main": [
+        [
+          {
+            "node": "Log Run Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert on Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert on Error": {
+      "main": [
+        [
+          {
+            "node": "Log Error to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c1bdfc9d-149c-481c-b640-3d86323d0a88",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a315ecab327120bc8d79475f114e06195265c9e735697bdd65a9e53966d640c9"
+  },
+  "id": "PCLkPwF5ewYeLIq7",
+  "tags": [
+    {
+      "updatedAt": "2026-04-26T11:54:27.587Z",
+      "createdAt": "2026-04-26T11:54:27.587Z",
+      "id": "GsjGjFnpen9fx19L",
+      "name": "production"
+    },
+    {
+      "updatedAt": "2026-04-26T11:58:49.882Z",
+      "createdAt": "2026-04-26T11:58:49.882Z",
+      "id": "ijuR7tLYgNwVQ5dQ",
+      "name": "trends"
+    },
+    {
+      "updatedAt": "2026-04-26T11:54:27.552Z",
+      "createdAt": "2026-04-26T11:54:27.552Z",
+      "id": "w16plJUsyw6dlf9e",
+      "name": "scuffers"
+    }
+  ]
+}

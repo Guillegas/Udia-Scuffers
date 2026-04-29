@@ -1,0 +1,1087 @@
+{
+  "name": "GUARDIAN v2 - Returns Agent + Shipping API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Ejemplo \nEn producción se conectaría al CRM de la empresa para que el encargado de atención al cliente en devoluciones lo miré en profundidad",
+        "height": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        4944
+      ],
+      "id": "d0b1c7a2-055b-48f4-9006-f1ce1e0e484b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## TrustPilot \nMuchos clientes se quejan en reseñas de que no se les informa del estado de sus devoluciones ni de cuando se procesan, con este agente se les mandaría un email en el momento que su devolución es procesada y el cliente se queda más tranquilo.",
+        "height": 240
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        4864
+      ],
+      "id": "eed5e1cd-94a4-4c92-8632-2e6e196d50dc",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {},
+      "id": "033d12c7-cd8b-42cb-8f77-e50721a7d99b",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        5824
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst body = $input.first().json.body ?? $input.first().json;\n\n// Normalize SKU\nconst rawSku = (body.sku ?? body.refund?.refund_line_items?.[0]?.sku ?? '').toString();\nconst sku = rawSku.toUpperCase().replace(/_/g, '-').trim();\n\n// Normalize order_value\nlet orderValue = body.order_value ?? body.refund?.subtotal ?? 0;\nif (typeof orderValue === 'string') {\n  orderValue = parseFloat(orderValue.replace(/[€$£]/g, '').replace(',', '.')) || 0;\n}\n\n// Required fields check\nconst required = ['order_id', 'customer_id', 'return_reason', 'return_condition'];\nconst missing = required.filter(f => !body[f]);\nif (missing.length > 0) throw new Error(`Missing required fields: ${missing.join(', ')}`);\n\nreturn [{\n  json: {\n    return_id: body.return_id ?? `RET-${Date.now()}`,\n    order_id: body.order_id,\n    customer_id: body.customer_id,\n    sku: sku,\n    product_name: body.product_name ?? '',\n    category: body.category ?? '',\n    size: body.size ?? '',\n    quantity: parseInt(body.quantity) || 1,\n    order_value: parseFloat(orderValue.toFixed(2)),\n    return_reason: body.return_reason,\n    return_condition: body.return_condition,\n    customer_note: body.customer_note ?? '',\n    created_at: body.created_at ?? new Date().toISOString(),\n  }\n}];\n"
+      },
+      "id": "8bc2c6cf-78a4-44c3-adcd-e10dc30ca5ed",
+      "name": "Validate & Normalize Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        5232
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1xPDM_ZHy94LEHW-LbuyuvU4L1UqDfZimQUhccm45Ieo",
+          "mode": "list",
+          "cachedResultName": "inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xPDM_ZHy94LEHW-LbuyuvU4L1UqDfZimQUhccm45Ieo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "define",
+          "value": "inventory"
+        },
+        "options": {}
+      },
+      "id": "219e5d56-81cc-413e-a5b5-0c6e909d618a",
+      "name": "Read Inventory Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        5024
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1P1qTbO1kWPl6znn595naDjHmcLRp6qhQa4Nb2X6murU",
+          "mode": "list",
+          "cachedResultName": "customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1P1qTbO1kWPl6znn595naDjHmcLRp6qhQa4Nb2X6murU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "mode": "define",
+          "value": "customers"
+        },
+        "options": {}
+      },
+      "id": "032d03d2-02cc-438e-90b2-bc1e046ba133",
+      "name": "Read Customer Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        5232
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WONgfAgEOKooMxUi",
+          "name": "Google Sheets account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://lkuutmnykcnbfmbpopcu.functions.supabase.co/api/shipping-status/{{ $('Validate & Normalize Payload').first().json.order_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Candidate-Id",
+              "value": "SCF-2026-7353"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "9e1ad630-8ac0-41d2-a507-8a1a2af21ac9",
+      "name": "Fetch Shipping Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -112,
+        5424
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst payload = $('Validate & Normalize Payload').first().json;\n\n// ── Inventory ──\nconst invNode = $('Read Inventory Sheet').first()?.json ?? {};\n// Si llegó un error del Sheet, ignorarlo y usar fallback\nconst invRaw = invNode.error ? {} : invNode;\nconst inventory = {\n  available_units: parseInt(invRaw.inventory_available_units) || null,\n  reserved_units: parseInt(invRaw.inventory_reserved_units) || null,\n  sell_through_rate: parseFloat(invRaw.sell_through_rate_last_hour) || null,\n  page_views_last_hour: parseInt(invRaw.product_page_views_last_hour) || null,\n  incoming_units: parseInt(invRaw.inventory_incoming_units) || 0,\n  incoming_eta: invRaw.inventory_incoming_eta || null,\n  warehouse_stock: parseInt(invRaw.warehouse_stock) || null,\n  data_available: !!invRaw.sku,\n};\n\n// ── Customer ──\nconst cusNode = $('Read Customer Sheet').first()?.json ?? {};\nconst cusRaw = cusNode.error ? {} : cusNode;\nconst returns = parseInt(cusRaw.customer_returns_count) || 0;\nconst orders = parseInt(cusRaw.customer_orders_count) || 1;\nconst returnRate = parseFloat((returns / orders).toFixed(2));\nconst customer = {\n  segment: cusRaw.customer_segment ?? 'unknown',\n  is_vip: cusRaw.is_vip === true || cusRaw.is_vip === 'true' || cusRaw.is_vip === 'TRUE',\n  lifetime_value: parseFloat(cusRaw.customer_lifetime_value) || 0,\n  orders_count: orders,\n  returns_count: returns,\n  return_rate: returnRate,\n  fraud_risk: returnRate >= 1.0 ? 'high' : returnRate >= 0.5 ? 'medium' : 'low',\n  email_opt_in: cusRaw.email_opt_in ?? false,\n  data_available: !!cusRaw.customer_id,\n};\n\n// ── Shipping ──\nconst shipNode = $('Fetch Shipping Status').first()?.json ?? {};\nconst shipRaw = shipNode.error || shipNode.message ? {} : shipNode;\nconst shippingStatus = shipRaw.shipping_status ?? null;\n\n// Solo es relevante si el pedido no está entregado\nconst activeStatuses = ['label_created','picked_up','in_transit','at_sorting_center','out_for_delivery','delayed','exception','lost','returned_to_sender'];\nconst isShippingRelevant = activeStatuses.includes(shippingStatus);\n\nconst shipping = {\n  status: shippingStatus,\n  estimated_delivery: shipRaw.estimated_delivery_date ?? null,\n  delay_risk: parseFloat(shipRaw.delay_risk) || 0,\n  delay_reason: shipRaw.delay_reason ?? null,\n  delivery_attempts: parseInt(shipRaw.delivery_attempts) || 0,\n  requires_manual_review: shipRaw.requires_manual_review === true || shipRaw.requires_manual_review === 'true',\n  is_relevant: isShippingRelevant,\n  data_available: !!shippingStatus,\n  // Flags de alto impacto\n  is_lost: shippingStatus === 'lost',\n  is_exception: shippingStatus === 'exception',\n  is_returned_to_sender: shippingStatus === 'returned_to_sender',\n  is_in_transit: ['in_transit','at_sorting_center','picked_up','label_created'].includes(shippingStatus),\n  is_high_delay_risk: (parseFloat(shipRaw.delay_risk) || 0) >= 0.7,\n};\n\nreturn [{\n  json: {\n    ...payload,\n    inventory,\n    customer,\n    shipping,\n  }\n}];\n"
+      },
+      "id": "8e616074-8c37-4bbc-88f2-886d2cf9eed6",
+      "name": "Enrich Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        5232
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst d = $input.first().json;\nconst inv = d.inventory;\nconst cus = d.customer;\nconst ship = d.shipping;\n\n// Stock summary\nconst stockSummary = !inv.data_available\n  ? '⚠️ Inventory data unavailable — use conservative judgment'\n  : inv.available_units <= 5\n    ? `🔴 CRITICAL: only ${inv.available_units} units available (sell-through: ${inv.sell_through_rate}/h)`\n    : inv.available_units <= 15\n      ? `🟡 LOW STOCK: ${inv.available_units} units (sell-through: ${inv.sell_through_rate}/h)`\n      : `🟢 Normal stock: ${inv.available_units} units (sell-through: ${inv.sell_through_rate}/h)`;\n\n// Customer summary\nconst fraudSummary = cus.fraud_risk === 'high'\n  ? `🚨 HIGH FRAUD RISK: ${cus.returns_count} returns / ${cus.orders_count} orders = ${cus.return_rate*100}% return rate`\n  : cus.fraud_risk === 'medium'\n    ? `⚡ MEDIUM FRAUD RISK: return rate ${cus.return_rate*100}%`\n    : `✅ Low fraud risk (return rate ${cus.return_rate*100}%)`;\n\n// Shipping summary\nlet shippingSummary = '';\nif (!ship.data_available) {\n  shippingSummary = '⚠️ Shipping data unavailable — ignore logistics in decision';\n} else if (ship.is_lost) {\n  shippingSummary = `🚨 PACKAGE LOST — immediate refund required, no physical return needed`;\n} else if (ship.is_exception) {\n  shippingSummary = `🚨 LOGISTICS EXCEPTION: ${ship.delay_reason} — hold refund, alert operations`;\n} else if (ship.is_returned_to_sender) {\n  shippingSummary = `📦 RETURNED TO SENDER — product already coming back to warehouse`;\n} else if (ship.is_in_transit) {\n  shippingSummary = `🚚 IN TRANSIT — package not delivered yet. Delay risk: ${ship.delay_risk}. Reason: ${ship.delay_reason ?? 'none'}. ETA: ${ship.estimated_delivery}`;\n} else if (ship.status === 'delivered') {\n  shippingSummary = `✅ Delivered — standard return process applies`;\n} else if (ship.status === 'delayed') {\n  shippingSummary = `⏳ DELAYED: ${ship.delay_reason}. Delay risk: ${ship.delay_risk}. ETA: ${ship.estimated_delivery}`;\n} else {\n  shippingSummary = `Status: ${ship.status} | Delay risk: ${ship.delay_risk} | ETA: ${ship.estimated_delivery}`;\n}\n\nconst manualOverride = ship.requires_manual_review\n  ? '⛔ MANUAL REVIEW REQUIRED by logistics system — override all automatic decisions'\n  : '';\n\nconst prompt = `\nYou are GUARDIAN, an AI agent that processes clothing return requests for a fashion brand.\nAnalyze the return and output a structured JSON decision. No text outside the JSON.\n\n=== RETURN REQUEST ===\nReturn ID: ${d.return_id}\nOrder ID: ${d.order_id} | Customer: ${d.customer_id}\nSKU: ${d.sku} | Product: ${d.product_name} | Size: ${d.size} | Category: ${d.category}\nReturn Reason: ${d.return_reason}\nReturn Condition: ${d.return_condition}\nCustomer Note: \"${d.customer_note}\"\nOrder Value: €${d.order_value}\n\n=== INVENTORY CONTEXT ===\n${stockSummary}\nIncoming restock: ${inv.incoming_units > 0 ? inv.incoming_units + ' units arriving ' + inv.incoming_eta : 'None scheduled'}\n\n=== CUSTOMER CONTEXT ===\nSegment: ${cus.segment} | VIP: ${cus.is_vip} | Lifetime Value: €${cus.lifetime_value}\n${fraudSummary}\n\n=== SHIPPING STATUS (live data) ===\n${shippingSummary}\n${manualOverride}\n\n=== DECISION RULES (apply in order) ===\n1. MANUAL_REVIEW → if requires_manual_review is true (shipping system override)\n2. FRAUD_REVIEW → if customer fraud_risk is 'high'. Do not approve automatically.\n3. IMMEDIATE_REFUND → if shipping_status is 'lost'. Approve full refund, no physical return.\n4. HOLD_FOR_EXCEPTION → if shipping_status is 'exception'. Hold refund, alert operations.\n5. RESTOCK_IMMEDIATELY → package is 'returned_to_sender' OR (condition 'unworn_with_tags' AND available_units < 10 OR sell_through > 0.7)\n6. RESTOCK_STANDARD → condition 'unworn_with_tags' or 'unworn_without_tags', normal stock, package delivered\n7. HOLD_UNTIL_DELIVERY → package still in transit (in_transit/picked_up/at_sorting_center). Do not process return yet.\n8. OUTLET_LIQUIDATION → condition 'worn_once', no fraud risk\n9. SUPPLIER_RETURN → condition 'damaged_by_carrier'\n10. DESTROY → condition 'damaged_by_customer', no resale value\n11. MANUAL_REVIEW → any ambiguous case\n\n=== VIP OVERRIDE ===\nIf customer is VIP: always approve refund immediately, flag for premium handling, ignore stock rules.\n\n=== OUTPUT (strict JSON only) ===\n{\n  \"return_id\": \"...\",\n  \"decision\": \"MANUAL_REVIEW|FRAUD_REVIEW|IMMEDIATE_REFUND|HOLD_FOR_EXCEPTION|RESTOCK_IMMEDIATELY|RESTOCK_STANDARD|HOLD_UNTIL_DELIVERY|OUTLET_LIQUIDATION|SUPPLIER_RETURN|DESTROY\",\n  \"confidence\": 0.0,\n  \"refund_approved\": true,\n  \"refund_amount\": 0.00,\n  \"action_notes\": \"Brief explanation citing the specific signals that led to this decision\",\n  \"priority\": \"urgent|high|normal|low\",\n  \"alert_operations\": true,\n  \"shipping_influenced_decision\": true,\n  \"customer_message\": \"Mensaje amable en español para enviar al cliente\"\n}\n`;\n\nreturn [{ json: { ...d, agent_prompt: prompt } }];\n"
+      },
+      "id": "a5bbb5b4-64bc-44e8-8313-d62c97593add",
+      "name": "Build Agent Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        5232
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.agent_prompt }}",
+        "options": {
+          "systemMessage": "You are GUARDIAN, a returns decision AI for a fashion brand. Always respond with valid JSON only. No markdown, no explanation outside the JSON. Be concise and deterministic."
+        }
+      },
+      "id": "91eee69f-8ac2-4383-ab35-43d1dc9c3cd0",
+      "name": "GUARDIAN AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        576,
+        5232
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst raw = $input.first().json.output ?? $input.first().json.text ?? '';\nconst ctx = $('Build Agent Context').first().json;\n\nlet decision;\ntry {\n  const clean = raw.replace(/```json|```/g, '').trim();\n  decision = JSON.parse(clean);\n} catch(e) {\n  decision = {\n    return_id: ctx.return_id,\n    decision: 'MANUAL_REVIEW',\n    confidence: 0,\n    refund_approved: false,\n    refund_amount: 0,\n    action_notes: 'JSON parse failed: ' + raw.substring(0, 150),\n    priority: 'high',\n    alert_operations: true,\n    shipping_influenced_decision: false,\n    customer_message: 'Estamos revisando tu solicitud. Te contactaremos en breve.'\n  };\n}\n\nreturn [{ json: { ...ctx, decision_result: decision, parsed_at: new Date().toISOString() } }];\n"
+      },
+      "id": "97c5c4ea-a1bc-4326-9a81-d3f476a78a3c",
+      "name": "Parse Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        5232
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision_result.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "FRAUD_REVIEW"
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "fraud"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision_result.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "IMMEDIATE_REFUND"
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "immediate_refund"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision_result.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "HOLD_FOR_EXCEPTION"
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "hold_exception"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision_result.decision }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "HOLD_UNTIL_DELIVERY"
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "hold_delivery"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision_result.alert_operations }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              },
+              "renameOutput": true,
+              "outputKey": "needs_alert"
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": true
+        }
+      },
+      "id": "7d372ce8-1a54-4e64-a9e3-95e3609171b0",
+      "name": "Decision Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1024,
+        5280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "mode": "define",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "define",
+          "value": "returns_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "return_id": "={{ $json.return_id }}",
+            "order_id": "={{ $json.order_id }}",
+            "customer_id": "={{ $json.customer_id }}",
+            "sku": "={{ $json.sku }}",
+            "product_name": "={{ $json.product_name }}",
+            "size": "={{ $json.size }}",
+            "return_reason": "={{ $json.return_reason }}",
+            "return_condition": "={{ $json.return_condition }}",
+            "decision": "={{ $json.decision_result.decision }}",
+            "confidence": "={{ $json.decision_result.confidence }}",
+            "refund_approved": "={{ $json.decision_result.refund_approved }}",
+            "refund_amount": "={{ $json.decision_result.refund_amount }}",
+            "priority": "={{ $json.decision_result.priority }}",
+            "fraud_risk": "={{ $json.customer.fraud_risk }}",
+            "customer_segment": "={{ $json.customer.segment }}",
+            "shipping_status": "={{ $json.shipping.status }}",
+            "shipping_delay_risk": "={{ $json.shipping.delay_risk }}",
+            "shipping_influenced": "={{ $json.decision_result.shipping_influenced_decision }}",
+            "action_notes": "={{ $json.decision_result.action_notes }}",
+            "created_at": "={{ $json.created_at }}",
+            "parsed_at": "={{ $json.parsed_at }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "38a82c9e-4f71-49c4-bdd8-264a8280a639",
+      "name": "Log to Returns Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1232,
+        5024
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "operations@tuempresa.com",
+        "subject": "=⚠️ GUARDIAN [{{ $json.decision_result.priority.toUpperCase() }}]: {{ $json.decision_result.decision }} — {{ $json.sku }} ({{ $json.return_id }})",
+        "message": "=<h2>🛡️ GUARDIAN Return Alert</h2><table><tr><td><b>Return ID</b></td><td>{{ $json.return_id }}</td></tr><tr><td><b>Order</b></td><td>{{ $json.order_id }}</td></tr><tr><td><b>SKU</b></td><td>{{ $json.sku }} — {{ $json.product_name }} ({{ $json.size }})</td></tr><tr><td><b>Decision</b></td><td>{{ $json.decision_result.decision }}</td></tr><tr><td><b>Priority</b></td><td>{{ $json.decision_result.priority }}</td></tr><tr><td><b>Confidence</b></td><td>{{ $json.decision_result.confidence }}</td></tr><tr><td><b>Fraud Risk</b></td><td>{{ $json.customer.fraud_risk }}</td></tr><tr><td><b>Shipping Status</b></td><td>{{ $json.shipping.status }} (delay risk: {{ $json.shipping.delay_risk }})</td></tr><tr><td><b>Notes</b></td><td>{{ $json.decision_result.action_notes }}</td></tr></table>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c07c3631-9219-4038-b5dc-9d3e4f61271d",
+      "name": "Alert Operations",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1376,
+        5232
+      ],
+      "webhookId": "8ebf1732-1e47-40da-aa7f-59295a0c26f9"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.customer_email ?? '' }}",
+        "subject": "=Tu devolución {{ $json.return_id }} — {{ $json.decision_result.refund_approved ? 'Aprobada ✅' : 'En revisión 🔍' }}",
+        "message": "={{ $json.decision_result.customer_message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ebd4314f-3fa5-4969-898c-acd4620ba767",
+      "name": "Confirm to Customer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1232,
+        5536
+      ],
+      "webhookId": "04a3ef56-cf3f-4470-9b0f-2b36f4f96a4e"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, return_id: $('Parse Decision').first().json.return_id, decision: $('Parse Decision').first().json.decision_result.decision, refund_approved: $('Parse Decision').first().json.decision_result.refund_approved, refund_amount: $('Parse Decision').first().json.decision_result.refund_amount, priority: $('Parse Decision').first().json.decision_result.priority, shipping_status: $('Parse Decision').first().json.shipping.status }) }}",
+        "options": {}
+      },
+      "id": "d139d018-3ae8-4f00-a256-7423caa05005",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1584,
+        5232
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": 5,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "25facd60-139b-490b-b89e-f9e1840f01a4",
+      "name": "Friday 9am Weekly",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        5632
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "mode": "define",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "mode": "define",
+          "value": "returns_log"
+        },
+        "options": {}
+      },
+      "id": "c0fe7d89-6bdd-4a45-a23c-9df9d69d7bfc",
+      "name": "Read Weekly Returns",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -320,
+        5632
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $input.all().map(r => r.json);\nconst now = new Date();\nconst weekAgo = new Date(now - 7*24*60*60*1000);\nconst weekly = rows.filter(r => new Date(r.created_at) >= weekAgo);\n\nconst total = weekly.length;\nconst byDecision = weekly.reduce((acc, r) => { acc[r.decision] = (acc[r.decision]||0)+1; return acc; }, {});\nconst fraudCases = weekly.filter(r => r.fraud_risk === 'high').length;\nconst shippingInfluenced = weekly.filter(r => r.shipping_influenced === 'true' || r.shipping_influenced === true).length;\nconst refundTotal = weekly.reduce((s, r) => s + (parseFloat(r.refund_amount)||0), 0);\nconst avgConfidence = weekly.reduce((s, r) => s + (parseFloat(r.confidence)||0), 0) / (total||1);\n\nreturn [{ json: { total, byDecision, fraudCases, shippingInfluenced, refundTotal: refundTotal.toFixed(2), avgConfidence: avgConfidence.toFixed(2), rows: weekly }}];\n"
+      },
+      "id": "34bb2d7b-8bc0-41bf-ad5a-ee7811583b09",
+      "name": "Compute Weekly Stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        5632
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Genera un informe semanal de devoluciones en español para el equipo de operaciones con estos datos: {{ JSON.stringify($json) }}. Incluye: total devoluciones, decisiones más frecuentes, casos de fraude, casos donde el shipping status cambió la decisión, reembolso total, confianza media del agente, y 3 recomendaciones accionables.",
+        "options": {
+          "systemMessage": "Eres un analista de datos para una marca de moda. Redacta informes claros y concisos en español."
+        }
+      },
+      "id": "b93b4ab3-f3b0-4b05-8137-a1d1c20d0f58",
+      "name": "Generate Weekly Report",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        112,
+        5632
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "operations@tuempresa.com",
+        "subject": "📊 Informe Semanal GUARDIAN — Devoluciones",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f713e339-e2c5-48a1-84b2-3bb470b8a980",
+      "name": "Send Weekly Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        5632
+      ],
+      "webhookId": "4cf8f6e6-7faa-40fb-a340-aa4f05576b12"
+    },
+    {
+      "parameters": {
+        "sendTo": "operations@tuempresa.com",
+        "subject": "=🚨 GUARDIAN Error: {{ $json.execution.error.message }}",
+        "message": "=<h2>Error en GUARDIAN</h2><p><b>Error:</b> {{ $json.execution.error.message }}<br><b>Node:</b> {{ $json.execution.error.node?.name }}<br><b>Time:</b> {{ $json.execution.startedAt }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "da5a676c-aeed-4976-adb9-416eacb6a434",
+      "name": "Alert on Error",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -368,
+        5824
+      ],
+      "webhookId": "7722d971-d43d-47b9-80f9-d7f47931c58e"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        5232
+      ],
+      "id": "391f04d3-3644-4103-a963-126a6a799cca",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "content": "## Manual para demo \nEn producción, este trigger debería ser un webhook de shipify y se ejecuta cada vez que entra una solicitud de devolucion nueva"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        5024
+      ],
+      "id": "7bb6999a-41a2-4492-bfd7-d05a1e35c2e9",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c4de2810-4a32-4a52-a691-9e41e1bb15f9",
+              "name": "return_id",
+              "value": "RET-7006",
+              "type": "string"
+            },
+            {
+              "id": "95e2816f-13a5-468d-8f6a-f369aef39c24",
+              "name": "order_id",
+              "value": "ORD-10417",
+              "type": "string"
+            },
+            {
+              "id": "d15ef5c1-2fbb-4358-b119-9867d089c2d5",
+              "name": "customer_id",
+              "value": "CUS-2070",
+              "type": "string"
+            },
+            {
+              "id": "ce138636-fbe1-482c-8b21-f43dcf44f2c4",
+              "name": "sku",
+              "value": "TEE-WHT-S",
+              "type": "string"
+            },
+            {
+              "id": "20973032-09b9-46b4-8776-005c4bbe715a",
+              "name": "product_name",
+              "value": "White Essential Tee",
+              "type": "string"
+            },
+            {
+              "id": "1f97101f-cca3-4c97-999c-efcf8fcb9320",
+              "name": "category",
+              "value": "tshirt",
+              "type": "string"
+            },
+            {
+              "id": "e5041392-f1e1-4569-aee3-ebe52ac6650b",
+              "name": "size",
+              "value": "s",
+              "type": "string"
+            },
+            {
+              "id": "47924b26-a494-4125-9a71-fa07aa3247d5",
+              "name": "quantity",
+              "value": "1",
+              "type": "string"
+            },
+            {
+              "id": "88f07bd0-da0d-4c2b-aba3-5b4326b0f064",
+              "name": "order_value",
+              "value": "34.9",
+              "type": "string"
+            },
+            {
+              "id": "d64324c5-f446-4bf5-85e6-c22da38c9bcc",
+              "name": "return_reason",
+              "value": "size_too_large",
+              "type": "string"
+            },
+            {
+              "id": "14704cea-4318-4c82-bf75-d7358e3271d2",
+              "name": "return_condition",
+              "value": "unworn_with_tags",
+              "type": "string"
+            },
+            {
+              "id": "f99cd814-fb44-4287-8f1a-425fd154d00f",
+              "name": "customer_note",
+              "value": "Me queda demasiado grande",
+              "type": "string"
+            },
+            {
+              "id": "55f17c70-0edb-4d85-ab86-8fef8b39b19e",
+              "name": "created_at",
+              "value": "2026-04-28T19:00:00Z",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        5232
+      ],
+      "id": "019cfd4e-3722-4a40-8fdd-406b4eca6ad7",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "content": "## Review semanal \nAdemás del routing automático, el workflow envía reviews semanales por correo viendo tendencias y cosas a tener en cuenta de las devoluciones"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -832,
+        5600
+      ],
+      "id": "6f9efa16-fe04-4f06-bdf7-c6a6f7d031d9",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        5440
+      ],
+      "id": "b358beaf-6d54-4958-a868-7b4b4ca7a186",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "4Jcag5c09JSPhzlz",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        112,
+        5840
+      ],
+      "id": "a4493216-c219-4138-889b-2e9749e5800a",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "4Jcag5c09JSPhzlz",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "la API tiene algunos códigos diferentes escritos y eso puede dar error"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        64,
+        5424
+      ],
+      "id": "02f12fc7-2a94-4bee-b830-8ae2ca48454d",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## En producción\nSe utilizan los webhooks de shopify o la pataforma de ventas principak que se usa para tenerlo todo conectado y actualizado"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        5040
+      ],
+      "id": "b6d96cdf-9029-49be-9bd4-6916a5250e08",
+      "name": "Sticky Note5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert on Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Normalize Payload": {
+      "main": [
+        [
+          {
+            "node": "Read Inventory Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Customer Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Shipping Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Inventory Sheet": {
+      "main": [
+        [
+          {
+            "node": "Enrich Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customer Sheet": {
+      "main": [
+        [
+          {
+            "node": "Enrich Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Shipping Status": {
+      "main": [
+        [
+          {
+            "node": "Enrich Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Context": {
+      "main": [
+        [
+          {
+            "node": "Build Agent Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Agent Context": {
+      "main": [
+        [
+          {
+            "node": "GUARDIAN AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GUARDIAN AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Decision": {
+      "main": [
+        [
+          {
+            "node": "Decision Router",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Returns Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Router": {
+      "main": [
+        [
+          {
+            "node": "Alert Operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Operations",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Confirm to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Operations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Operations": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm to Customer": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Returns Sheet": {
+      "main": [
+        [
+          {
+            "node": "Confirm to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Friday 9am Weekly": {
+      "main": [
+        [
+          {
+            "node": "Read Weekly Returns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Weekly Returns": {
+      "main": [
+        [
+          {
+            "node": "Compute Weekly Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Weekly Stats": {
+      "main": [
+        [
+          {
+            "node": "Generate Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Validate & Normalize Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "GUARDIAN AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Weekly Report",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "15fc8668-0ea0-4a17-ba79-57a23787f928",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a315ecab327120bc8d79475f114e06195265c9e735697bdd65a9e53966d640c9"
+  },
+  "id": "AzKh1evZBxnGSJqP",
+  "tags": [
+    {
+      "name": "hackathon",
+      "id": "8SfHzyDRI5V1St1X",
+      "updatedAt": "2026-04-28T17:48:44.549Z",
+      "createdAt": "2026-04-28T17:48:44.549Z"
+    },
+    {
+      "updatedAt": "2026-04-26T11:54:27.587Z",
+      "createdAt": "2026-04-26T11:54:27.587Z",
+      "id": "GsjGjFnpen9fx19L",
+      "name": "production"
+    },
+    {
+      "updatedAt": "2026-04-26T11:54:27.584Z",
+      "createdAt": "2026-04-26T11:54:27.584Z",
+      "id": "d8lsBGzWvJYUWOPy",
+      "name": "returns"
+    },
+    {
+      "name": "ai-agent",
+      "id": "pNFePwOVD28TyHDf",
+      "updatedAt": "2026-04-28T17:35:39.637Z",
+      "createdAt": "2026-04-28T17:35:39.637Z"
+    },
+    {
+      "name": "shipping-api",
+      "id": "tIIsnp15FzGOwQSt",
+      "updatedAt": "2026-04-28T17:48:44.546Z",
+      "createdAt": "2026-04-28T17:48:44.546Z"
+    },
+    {
+      "updatedAt": "2026-04-26T11:54:27.552Z",
+      "createdAt": "2026-04-26T11:54:27.552Z",
+      "id": "w16plJUsyw6dlf9e",
+      "name": "scuffers"
+    },
+    {
+      "name": "guardian",
+      "id": "zEC8feJSFnzB4G0c",
+      "updatedAt": "2026-04-28T17:35:39.708Z",
+      "createdAt": "2026-04-28T17:35:39.708Z"
+    }
+  ]
+}
